@@ -734,7 +734,7 @@ extension Treatments {
         }
 
         /// Replaces the hold button when she asks for more than Trio says while insulin is
-        /// already working. Primary: use Trio's amount. Secondary: a deliberate 3-second hold.
+        /// already working. Primary: use Trio's amount. Secondary: a 1-second hold.
         /// Blocked (Trio's forecast with this dose under 54): no way to give it here.
         private var smStackCard: some View {
             let blocked = smStack == .blocked
@@ -757,7 +757,7 @@ extension Treatments {
                             "With \(smU(state.amount)) U, Trio's forecast goes down to \(NSDecimalNumber(decimal: state.minPredBG).intValue)"
                         )
                     }
-                    Text("Give it time. Check again in 30 minutes.")
+                    Text("Trio's amount already counts the insulin that is working.")
                 }
                 .font(.system(size: 16, weight: .semibold, design: .rounded))
 
@@ -792,7 +792,7 @@ extension Treatments {
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.orange, lineWidth: 1.5))
         }
 
-        /// The extra dose: a 3-second hold, then the usual confirm if Trio warns.
+        /// The extra dose: a 1-second hold (was 3 s until 1.0.25), then the usual confirm if Trio warns.
         private var smStackOverrideButton: some View {
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 8)
@@ -802,7 +802,7 @@ extension Treatments {
                         .fill(Color.orange.opacity(0.35))
                         .frame(width: geo.size.width * smStackHoldProgress)
                 }
-                Text(smStackHolding ? "Keep holding…" : "HOLD 3 SEC · GIVE \(smU(state.amount)) U ANYWAY")
+                Text(smStackHolding ? "Keep holding…" : "HOLD 1 SEC · GIVE \(smU(state.amount)) U")
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .frame(maxWidth: .infinity, alignment: .center)
             }
@@ -831,7 +831,7 @@ extension Treatments {
                     smStackHoldProgress = pressing ? 1 : 0
                 }
             }
-            .accessibilityLabel("Hold three seconds to give \(smU(state.amount)) units anyway")
+            .accessibilityLabel("Hold one second to give \(smU(state.amount)) units")
         }
 
         /// Shown in place of the bolus button when she's under 60.

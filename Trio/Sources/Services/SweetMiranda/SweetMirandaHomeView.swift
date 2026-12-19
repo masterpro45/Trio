@@ -1779,7 +1779,8 @@ enum SweetMirandaActivity {
     @MainActor static func running(_ overrides: [OverrideStored]) -> Running? {
         guard let o = overrides.first(where: { $0.enabled && SweetMirandaMode.activity.matches($0.name ?? "") }),
               let start = o.date else { return nil }
-        let asked = o.indefinite ? Int.max : (o.duration?.intValue ?? Int.max)
+        let raw = o.indefinite ? Int.max : (o.duration?.intValue ?? Int.max)
+        let asked = raw > 0 ? raw : Int.max
         let minutes = min(asked, maxMinutes)
         return Running(start: start, end: start.addingTimeInterval(TimeInterval(minutes * 60)), overLimit: asked > maxMinutes)
     }
@@ -1787,10 +1788,15 @@ enum SweetMirandaActivity {
     private static var enforcing = false
     private static var lastEnforce = Date.distantPast
 
-    /// Stops an Activity Mode that has run 8 hours, however it was started (her button, Trio's own
-    /// Adjustments screen, a remote, or an old "until I stop it" from before this build). One that
-    /// asked for ≤ 8 h is left alone — Trio ends it on time by itself. Safe to call as often as you
-    /// like; it only looks once a minute. It never starts anything and never touches a dose.
+    /// Stops Activity Mode when the time she picked is up (never later than 8 hours), however it was
+    /// started (her button, Trio's own Adjustments screen, a remote, or an old "until I stop it").
+    ///
+    /// 🪤 Trio does NOT end a timed override by itself: `NSPredicate.lastActiveOverride` keeps any
+    /// enabled override "active" for a whole day, and the algorithm reads only `enabled`. Before
+    /// 1.0.25 this check acted only past 8 h, so every 2–6 h Activity Mode in December kept her
+    /// target at 150 until someone tapped stop (12/07: 6 h 26 min past the time she picked).
+    /// Safe to call as often as you like; it only looks once a minute. It never starts anything
+    /// and never touches a dose.
     @MainActor static func enforceLimit(storage: OverrideStorage, manager: AdjustmentManager) async {
         guard !enforcing, Date().timeIntervalSince(lastEnforce) > 55 else { return }
         enforcing = true
@@ -1802,11 +1808,15 @@ enum SweetMirandaActivity {
               o.enabled, SweetMirandaMode.activity.matches(o.name ?? ""),
               let start = o.date else { return }
         let asked = o.indefinite ? Int.max : (o.duration?.intValue ?? Int.max)
-        guard asked > maxMinutes, Date().timeIntervalSince(start) >= TimeInterval(maxMinutes * 60) else { return }
+        // A duration of 0 is not a length anyone picked — treat it like "until stopped" (8 h cap).
+        let picked = asked > 0 ? asked : Int.max
+        let limit = min(picked, maxMinutes)
+        guard Date().timeIntervalSince(start) >= TimeInterval(limit * 60) else { return }
+        let why = picked > maxMinutes ? "8-hour limit" : "time up"
         do {
             try await manager.cancelOverride(source: .app, waitForUpload: false)
-            debug(.apsManager, "SweetMiranda: Activity Mode stopped at its 8-hour limit (started \(start))")
-            note("Activity Mode off 8-hour limit")
+            debug(.apsManager, "SweetMiranda: Activity Mode stopped, \(why) after \(limit) min (started \(start))")
+            note("Activity Mode off \(why)")
         } catch {
             debug(.apsManager, "SweetMiranda: couldn't stop Activity Mode at its limit: \(error)")
         }

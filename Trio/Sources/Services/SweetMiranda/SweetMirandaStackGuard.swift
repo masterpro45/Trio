@@ -23,8 +23,12 @@ enum SweetMirandaStackGuard {
     /// Trio's own "very low" line (`bolusWarning` in TreatmentsRootView). Below this,
     /// her phone does not offer the extra dose at all.
     static let blockBelow: Decimal = 54
-    /// The extra-dose hold. Deliberately longer than the normal 1 s hold.
-    static let overrideHoldSeconds: Double = 3
+    /// The extra-dose hold. Was 3 s (2026-11-13); Wilson 2026-12-19: "the insulin bar to give
+    /// takes too long, make it a second" — when she forgets her meal dose and remembers, the
+    /// loop's micro-doses are already on board, so this card is the one she meets. Same 1 s as
+    /// the normal hold. The card, Trio's amount and the under-54 block are unchanged.
+    /// Never below 1 s: on this path the hold is the only confirmation (no Face ID).
+    static let overrideHoldSeconds: Double = 1
 
     struct Inputs: Equatable {
         var amount: Decimal
@@ -38,7 +42,7 @@ enum SweetMirandaStackGuard {
     enum Verdict: Equatable {
         /// Normal hold button.
         case ok
-        /// More than Trio says while insulin is already working. Offer Trio's amount, or a 3 s hold.
+        /// More than Trio says while insulin is already working. Offer Trio's amount, or a 1 s hold.
         case stacking
         /// Same as stacking, but Trio's forecast with this dose is under 54. Not offered on her phone.
         case blocked
